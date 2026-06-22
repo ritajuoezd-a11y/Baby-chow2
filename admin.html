@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Baby Chow — Kitchen Admin</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FBF3E1;
+    --bg-deep:#EFD79E;
+    --paper:#FFFBF1;
+    --ink:#2A2118;
+    --ink-soft:#6b5d49;
+    --tomato:#C2412A;
+    --tomato-deep:#9E331F;
+    --herb:#3B6B4D;
+    --herb-deep:#2C5039;
+    --gold:#E8A33D;
+    --radius-lg:20px;
+    --radius-md:12px;
+    --shadow:0 10px 30px rgba(42,33,24,0.12);
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:'DM Sans', sans-serif; min-height:100vh;
+  }
+  h1,h2,h3{ font-family:'Bricolage Grotesque', sans-serif; margin:0; }
+  .mono{ font-family:'Space Mono', monospace; }
+  button{ font-family:inherit; cursor:pointer; }
+  :focus-visible{ outline:3px solid var(--herb); outline-offset:2px; }
+
+  /* ---------- Login screen ---------- */
+  .login-wrap{
+    min-height:100vh; display:flex; align-items:center; justify-content:center; padding:1.5rem;
+  }
+  .login-card{
+    background:var(--paper); border-radius:var(--radius-lg); box-shadow:var(--shadow);
+    padding:2.4rem 2rem; width:100%; max-width:380px; text-align:center;
+  }
+  .login-card .crest{ width:54px; height:54px; margin:0 auto 0.8rem; }
+  .login-card h1{ font-size:1.6rem; margin-bottom:0.2rem; }
+  .login-card .sub{ color:var(--ink-soft); font-size:0.9rem; margin-bottom:1.6rem; }
+  .field{ text-align:left; margin-bottom:1rem; }
+  .field label{ display:block; font-weight:700; font-size:0.85rem; margin-bottom:0.35rem; }
+  .field input{
+    width:100%; font-family:'DM Sans', sans-serif; font-size:0.97rem;
+    border:2px solid rgba(42,33,24,0.22); border-radius:10px; padding:0.7rem 0.85rem;
+    background:var(--bg); color:var(--ink);
+  }
+  .field input:focus{ border-color:var(--herb); }
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:0.5rem;
+    border-radius:999px; padding:0.8rem 1.6rem; font-weight:700; font-size:0.95rem;
+    border:none; transition:filter 0.15s ease, transform 0.1s ease;
+  }
+  .btn:active{ transform:scale(0.98); }
+  .btn-primary{ background:var(--tomato); color:var(--paper); width:100%; box-shadow:var(--shadow); }
+  .btn-primary:hover{ background:var(--tomato-deep); }
+  .btn-ghost{ background:transparent; color:var(--ink); border:2px solid var(--ink); }
+  .btn-ghost:hover{ background:var(--ink); color:var(--bg); }
+  .login-error{
+    background:rgba(194,65,42,0.1); border:1px solid var(--tomato); color:var(--tomato-deep);
+    border-radius:10px; padding:0.6rem 0.8rem; font-size:0.85rem; margin-bottom:1rem; display:none;
+  }
+  .login-error.is-on{ display:block; }
+
+  /* ---------- Dashboard shell ---------- */
+  .app{ display:none; min-height:100vh; flex-direction:column; }
+  .app.is-on{ display:flex; }
+  .topbar{
+    background:var(--paper); border-bottom:1px solid rgba(42,33,24,0.1);
+    padding:1rem 1.4rem; display:flex; align-items:center; justify-content:space-between; gap:1rem;
+    position:sticky; top:0; z-index:10;
+  }
+  .topbar .brand{ display:flex; align-items:center; gap:0.6rem; }
+  .topbar .brand svg{ width:30px; height:30px; }
+  .topbar h1{ font-size:1.15rem; }
+  .topbar .who{ font-size:0.78rem; color:var(--ink-soft); }
+  .topbar-right{ display:flex; align-items:center; gap:0.8rem; }
+  .signout{
+    background:transparent; border:1px solid rgba(42,33,24,0.3); border-radius:999px;
+    padding:0.45rem 0.9rem; font-size:0.82rem; font-weight:700; color:var(--ink);
+  }
+  .signout:hover{ background:var(--ink); color:var(--bg); }
+
+  .tabs{
+    display:flex; gap:0.4rem; padding:0.8rem 1.4rem 0; background:var(--paper);
+    border-bottom:1px solid rgba(42,33,24,0.1); position:sticky; top:64px; z-index:9;
+    overflow-x:auto;
+  }
+  .tab-btn{
+    background:transparent; border:none; padding:0.7rem 1.1rem; font-weight:700; font-size:0.9rem;
+    color:var(--ink-soft); border-bottom:3px solid transparent; white-space:nowrap;
+  }
+  .tab-btn.is-active{ color:var(--tomato-deep); border-bottom-color:var(--tomato); }
+
+  .panel{ display:none; padding:1.4rem; max-width:900px; margin:0 auto; width:100%; }
+  .panel.is-active{ display:block; }
+
+  .empty-state{
+    text-align:center; padding:3rem 1.5rem; color:var(--ink-soft);
+  }
+  .empty-state svg{ width:48px; height:48px; margin-bottom:0.8rem; opacity:0.5; }
+
+  /* ---------- Orders ---------- */
+  .order-card{
+    background:var(--paper); border-radius:var(--radius-md); box-shadow:var(--shadow);
+    padding:1.2rem 1.3rem; margin-bottom:1rem; position:relative; overflow:hidden;
+  }
+  .order-card::before{
+    content:""; position:absolute; left:0; top:0; bottom:0; width:5px; background:var(--gold);
+  }
+  .order-card[data-status="Preparing"]::before{ background:var(--tomato); }
+  .order-card[data-status="Out for delivery"]::before,
+  .order-card[data-status="Ready for pickup"]::before{ background:var(--herb); }
+  .order-card[data-status="Done"]::before{ background:rgba(42,33,24,0.25); }
+  .order-top{ display:flex; align-items:baseline; justify-content:space-between; gap:0.6rem; flex-wrap:wrap; margin-bottom:0.6rem; }
+  .order-top h3{ font-size:1.1rem; }
+  .order-ticket-num{ color:var(--ink-soft); font-size:0.8rem; }
+  .order-time{ font-size:0.78rem; color:var(--ink-soft); }
+  .order-meta{ font-size:0.85rem; color:var(--ink-soft); margin-bottom:0.6rem; }
+  .order-meta a{ color:var(--tomato-deep); text-decoration:none; font-weight:700; }
+  .order-items{ list-style:none; margin:0 0 0.8rem; padding:0; font-size:0.9rem; }
+  .order-items li{ display:flex; justify-content:space-between; padding:0.3rem 0; border-bottom:1px dashed rgba(42,33,24,0.15); }
+  .order-total-row{ display:flex; justify-content:space-between; font-weight:700; padding-top:0.3rem; margin-bottom:0.9rem; }
+  .order-notes{ font-size:0.82rem; color:var(--ink-soft); margin-bottom:0.9rem; font-style:italic; }
+  .status-row{ display:flex; gap:0.5rem; flex-wrap:wrap; }
+  .status-btn{
+    flex:1; min-width:110px; background:var(--bg); border:2px solid rgba(42,33,24,0.18);
+    border-radius:999px; padding:0.5rem 0.8rem; font-size:0.78rem; font-weight:700; color:var(--ink-soft);
+  }
+  .status-btn.is-current{ background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  .status-btn:hover:not(.is-current){ border-color:var(--herb); color:var(--ink); }
+
+  .order-filters{ display:flex; gap:0.5rem; margin-bottom:1.2rem; overflow-x:auto; padding-bottom:0.2rem; }
+  .filter-chip{
+    background:var(--paper); border:1px solid rgba(42,33,24,0.18); border-radius:999px;
+    padding:0.45rem 0.9rem; font-size:0.8rem; font-weight:700; color:var(--ink-soft); white-space:nowrap;
+  }
+  .filter-chip.is-active{ background:var(--tomato); color:var(--paper); border-color:var(--tomato); }
+
+  /* ---------- Menu editor ---------- */
+  .menu-item-card{
+    background:var(--paper); border-radius:var(--radius-md); box-shadow:var(--shadow);
+    padding:1.2rem 1.3rem; margin-bottom:1rem;
+  }
+  .menu-item-top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:0.8rem; gap:0.6rem; }
+  .menu-item-top .id-pill{
+    font-size:0.7rem; color:var(--ink-soft); background:var(--bg); padding:0.2rem 0.6rem; border-radius:999px;
+  }
+  .menu-field{ margin-bottom:0.8rem; }
+  .menu-field label{ display:block; font-size:0.78rem; font-weight:700; color:var(--ink-soft); margin-bottom:0.3rem; }
+  .menu-field input, .menu-field textarea{
+    width:100%; font-family:'DM Sans', sans-serif; font-size:0.92rem;
+    border:2px solid rgba(42,33,24,0.18); border-radius:10px; padding:0.6rem 0.75rem;
+    background:var(--bg); color:var(--ink);
+  }
+  .menu-field input:focus, .menu-field textarea:focus{ border-color:var(--herb); }
+  .menu-field textarea{ resize:vertical; min-height:60px; font-family:'DM Sans', sans-serif; }
+  .price-input-wrap{ display:flex; align-items:center; gap:0.4rem; }
+  .price-input-wrap .ngn{ font-family:'Space Mono', monospace; font-weight:700; color:var(--ink-soft); }
+  .save-row{ display:flex; align-items:center; gap:0.8rem; }
+  .btn-save{ background:var(--herb); color:var(--paper); font-size:0.85rem; padding:0.6rem 1.2rem; }
+  .btn-save:hover{ background:var(--herb-deep); }
+  .save-feedback{ font-size:0.8rem; color:var(--herb-deep); font-weight:700; opacity:0; transition:opacity 0.2s ease; }
+  .save-feedback.is-on{ opacity:1; }
+
+  .toast{
+    position:fixed; bottom:1.4rem; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--ink); color:var(--bg); padding:0.7rem 1.2rem; border-radius:999px;
+    font-size:0.85rem; font-weight:700; box-shadow:var(--shadow); opacity:0; pointer-events:none;
+    transition:opacity 0.25s ease, transform 0.25s ease; z-index:100;
+  }
+  .toast.is-on{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+  @media (max-width:480px){
+    .topbar h1{ font-size:1rem; }
+    .tabs{ top:60px; }
+  }
+</style>
+</head>
+<body>
+
+  <!-- ============ LOGIN ============ -->
+  <div class="login-wrap" id="loginWrap">
+    <div class="login-card">
+      <svg class="crest" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#C2412A"/><path d="M22 52 Q50 80 78 52 L74 56 Q50 76 26 56 Z" fill="#FFFBF1"/><ellipse cx="50" cy="48" rx="22" ry="8" fill="#FFFBF1"/></svg>
+      <h1>Kitchen admin</h1>
+      <p class="sub">Sign in to manage orders and the menu.</p>
+      <div class="login-error" id="loginError"></div>
+      <form id="loginForm">
+        <div class="field">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary" id="loginBtn">Sign in</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ DASHBOARD ============ -->
+  <div class="app" id="app">
+    <div class="topbar">
+      <div class="brand">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#C2412A"/><path d="M22 52 Q50 80 78 52 L74 56 Q50 76 26 56 Z" fill="#FFFBF1"/><ellipse cx="50" cy="48" rx="22" ry="8" fill="#FFFBF1"/></svg>
+        <div>
+          <h1>Baby Chow — Kitchen</h1>
+          <div class="who" id="whoLabel"></div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="signout" id="signOutBtn">Sign out</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn is-active" data-tab="orders">Orders</button>
+      <button class="tab-btn" data-tab="menu">Menu</button>
+    </div>
+
+    <!-- Orders panel -->
+    <div class="panel is-active" id="panel-orders">
+      <div class="order-filters" id="orderFilters">
+        <button class="filter-chip is-active" data-filter="all">All</button>
+        <button class="filter-chip" data-filter="Order received">Order received</button>
+        <button class="filter-chip" data-filter="Preparing">Preparing</button>
+        <button class="filter-chip" data-filter="Out for delivery">Out / Ready</button>
+        <button class="filter-chip" data-filter="Done">Done</button>
+      </div>
+      <div id="ordersList">
+        <div class="empty-state">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12h6M9 16h6M9 8h6M5 21V3l2 1.5L9 3l2 1.5L13 3l2 1.5L17 3l2 1.5L21 3v18l-2-1.5L17 21l-2-1.5L13 21l-2-1.5L9 21l-2-1.5L5 21z"/></svg>
+          <div>Loading orders…</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Menu panel -->
+    <div class="panel" id="panel-menu">
+      <div id="menuList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-app.js";
+  import {
+    getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut
+  } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-auth.js";
+  import {
+    getFirestore, collection, onSnapshot, doc, setDoc, updateDoc, query, orderBy
+  } from "https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyBiAcFIpGGqEQeucfbHubu0h7jCSJJKy_Y",
+    authDomain: "baby-chow.firebaseapp.com",
+    projectId: "baby-chow",
+    storageBucket: "baby-chow.firebasestorage.app",
+    messagingSenderId: "1066561591328",
+    appId: "1:1066561591328:web:0c0f82fae21d2a664b8445"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  const DEFAULT_MENU = {
+    rice:      { name: "Comfort Rice Bowl",    price: 500,  desc: "Short-grain rice steamed soft, finished with toasted sesame oil, scallion and a soy-butter glaze." },
+    spaghetti: { name: "Spaghetti & Meatballs", price: 1500, desc: "Slow Sunday-style tomato sauce, hand-rolled beef-and-pork meatballs, spaghetti cooked to order." },
+    mac:       { name: "Baked Macaroni",        price: 2000, desc: "Three-cheese bake with a sharp cheddar crust, finished under the broiler until the top cracks." },
+    ewedu:     { name: "Bread & Ewedu",          price: 5000, desc: "Soft agege bread alongside a deep, draw-y ewedu stew — slow-pounded leaves, locust bean and pepper." }
+  };
+
+  function formatPrice(n){ return '₦' + Number(n || 0).toLocaleString('en-NG'); }
+
+  function showToast(msg){
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('is-on');
+    clearTimeout(t._hideTimer);
+    t._hideTimer = setTimeout(function(){ t.classList.remove('is-on'); }, 2600);
+  }
+
+  // ---------- Auth ----------
+  var loginForm = document.getElementById('loginForm');
+  var loginError = document.getElementById('loginError');
+  var loginBtn = document.getElementById('loginBtn');
+
+  loginForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    loginError.classList.remove('is-on');
+    loginBtn.disabled = true;
+    loginBtn.textContent = 'Signing in…';
+    var email = document.getElementById('loginEmail').value.trim();
+    var password = document.getElementById('loginPassword').value;
+
+    signInWithEmailAndPassword(auth, email, password)
+      .catch(function(err){
+        var msg = 'Could not sign in. Check your email and password.';
+        if(err && err.code === 'auth/invalid-credential') msg = 'Wrong email or password.';
+        if(err && err.code === 'auth/too-many-requests') msg = 'Too many attempts — wait a bit and try again.';
+        loginError.textContent = msg;
+        loginError.classList.add('is-on');
+      })
+      .finally(function(){
+        loginBtn.disabled = false;
+        loginBtn.textContent = 'Sign in';
+      });
+  });
+
+  document.getElementById('signOutBtn').addEventListener('click', function(){
+    signOut(auth);
+  });
+
+  var unsubOrders = null;
+  var unsubMenu = null;
+
+  onAuthStateChanged(auth, function(user){
+    if(user){
+      document.getElementById('loginWrap').style.display = 'none';
+      document.getElementById('app').classList.add('is-on');
+      document.getElementById('whoLabel').textContent = user.email;
+      startOrdersListener();
+      startMenuListener();
+    } else {
+      document.getElementById('loginWrap').style.display = 'flex';
+      document.getElementById('app').classList.remove('is-on');
+      if(unsubOrders) unsubOrders();
+      if(unsubMenu) unsubMenu();
+    }
+  });
+
+  // ---------- Tabs ----------
+  document.querySelectorAll('.tab-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('is-active'); });
+      document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('is-active'); });
+      btn.classList.add('is-active');
+      document.getElementById('panel-' + btn.getAttribute('data-tab')).classList.add('is-active');
+    });
+  });
+
+  // ---------- Orders ----------
+  var allOrders = [];
+  var currentFilter = 'all';
+
+  function startOrdersListener(){
+    var q = query(collection(db, 'orders'), orderBy('createdAt', 'desc'));
+    unsubOrders = onSnapshot(q, function(snap){
+      allOrders = [];
+      snap.forEach(function(d){
+        allOrders.push(Object.assign({ id: d.id }, d.data()));
+      });
+      renderOrders();
+    }, function(err){
+      console.error('Orders listener error:', err);
+      document.getElementById('ordersList').innerHTML =
+        '<div class="empty-state"><div>Could not load orders. Check your connection and try refreshing.</div></div>';
+    });
+  }
+
+  document.getElementById('orderFilters').addEventListener('click', function(e){
+    var chip = e.target.closest('.filter-chip');
+    if(!chip) return;
+    currentFilter = chip.getAttribute('data-filter');
+    document.querySelectorAll('.filter-chip').forEach(function(c){ c.classList.remove('is-active'); });
+    chip.classList.add('is-active');
+    renderOrders();
+  });
+
+  var STATUS_STEPS = ['Order received', 'Preparing', 'Out for delivery', 'Done'];
+
+  function statusStepsFor(order){
+    var steps = STATUS_STEPS.slice();
+    if(order.fulfillment && order.fulfillment !== 'Delivery'){
+      steps[2] = 'Ready for pickup';
+    }
+    return steps;
+  }
+
+  function renderOrders(){
+    var list = document.getElementById('ordersList');
+    var filtered = allOrders.filter(function(o){
+      if(currentFilter === 'all') return true;
+      if(currentFilter === 'Out for delivery') return o.status === 'Out for delivery' || o.status === 'Ready for pickup';
+      return o.status === currentFilter;
+    });
+
+    if(filtered.length === 0){
+      list.innerHTML = '<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12h6M9 16h6M9 8h6M5 21V3l2 1.5L9 3l2 1.5L13 3l2 1.5L17 3l2 1.5L21 3v18l-2-1.5L17 21l-2-1.5L13 21l-2-1.5L9 21l-2-1.5L5 21z"/></svg><div>No orders here yet.</div></div>';
+      return;
+    }
+
+    list.innerHTML = '';
+    filtered.forEach(function(order){
+      var card = document.createElement('div');
+      card.className = 'order-card';
+      card.setAttribute('data-status', order.status || 'Order received');
+
+      var when = '—';
+      if(order.createdAt && order.createdAt.toDate){
+        when = order.createdAt.toDate().toLocaleString('en-NG', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' });
+      }
+
+      var itemsHtml = (order.items || []).map(function(it){
+        return '<li><span>' + it.qty + 'x ' + it.name + '</span><span>' + formatPrice(it.qty * it.price) + '</span></li>';
+      }).join('');
+
+      var phoneDigits = (order.phone || '').replace(/[^\d+]/g, '');
+      var waLink = phoneDigits ? 'https://wa.me/' + phoneDigits.replace(/^0/, '234').replace(/^\+/, '') : '';
+
+      var steps = statusStepsFor(order);
+      var statusBtns = steps.map(function(s){
+        var isCurrent = (order.status === s) || (s === 'Out for delivery' && order.status === 'Ready for pickup');
+        return '<button class="status-btn' + (isCurrent ? ' is-current' : '') + '" data-id="' + order.id + '" data-status="' + s + '">' + s + '</button>';
+      }).join('');
+
+      card.innerHTML =
+        '<div class="order-top"><h3>' + (order.name || 'Customer') + '</h3><span class="order-ticket-num mono">#' + (order.ticketNumber || '—') + '</span></div>' +
+        '<div class="order-time mono">' + when + '</div>' +
+        '<div class="order-meta">' + (order.fulfillment || '') + (order.address ? ' · ' + order.address : '') +
+          (phoneDigits ? ' · <a href="tel:' + phoneDigits + '">' + order.phone + '</a>' : '') +
+        '</div>' +
+        '<ul class="order-items mono">' + itemsHtml + '</ul>' +
+        '<div class="order-total-row mono"><span>Total</span><span>' + formatPrice(order.total) + '</span></div>' +
+        (order.notes ? '<div class="order-notes">"' + order.notes + '"</div>' : '') +
+        '<div class="status-row">' + statusBtns + '</div>';
+
+      list.appendChild(card);
+    });
+  }
+
+  document.getElementById('ordersList').addEventListener('click', function(e){
+    var btn = e.target.closest('.status-btn');
+    if(!btn) return;
+    var id = btn.getAttribute('data-id');
+    var newStatus = btn.getAttribute('data-status');
+    updateDoc(doc(db, 'orders', id), { status: newStatus })
+      .then(function(){ showToast('Marked as ' + newStatus); })
+      .catch(function(){ showToast('Could not update — check connection.'); });
+  });
+
+  // ---------- Menu editor ----------
+  var menuData = {};
+
+  function startMenuListener(){
+    unsubMenu = onSnapshot(collection(db, 'menu'), function(snap){
+      var fetched = {};
+      snap.forEach(function(d){ fetched[d.id] = d.data(); });
+      menuData = {};
+      Object.keys(DEFAULT_MENU).forEach(function(id){
+        menuData[id] = Object.assign({}, DEFAULT_MENU[id], fetched[id] || {});
+      });
+      renderMenuEditor();
+    }, function(err){
+      console.error('Menu listener error:', err);
+      menuData = JSON.parse(JSON.stringify(DEFAULT_MENU));
+      renderMenuEditor();
+      showToast('Could not load live menu — showing defaults.');
+    });
+  }
+
+  function renderMenuEditor(){
+    var list = document.getElementById('menuList');
+    list.innerHTML = '';
+    Object.keys(menuData).forEach(function(id){
+      var item = menuData[id];
+      var card = document.createElement('div');
+      card.className = 'menu-item-card';
+      card.innerHTML =
+        '<div class="menu-item-top"><h3>' + item.name + '</h3><span class="id-pill mono">' + id + '</span></div>' +
+        '<div class="menu-field"><label for="name-' + id + '">Name</label><input type="text" id="name-' + id + '" value="' + escapeAttr(item.name) + '"></div>' +
+        '<div class="menu-field"><label for="price-' + id + '">Price</label><div class="price-input-wrap"><span class="ngn">₦</span><input type="number" id="price-' + id + '" min="0" step="50" value="' + item.price + '"></div></div>' +
+        '<div class="menu-field"><label for="desc-' + id + '">Description</label><textarea id="desc-' + id + '">' + escapeAttr(item.desc || '') + '</textarea></div>' +
+        '<div class="save-row"><button class="btn btn-save" data-id="' + id + '">Save changes</button><span class="save-feedback" id="feedback-' + id + '">Saved ✓</span></div>';
+      list.appendChild(card);
+    });
+  }
+
+  function escapeAttr(str){
+    return String(str).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  document.getElementById('menuList').addEventListener('click', function(e){
+    var btn = e.target.closest('.btn-save');
+    if(!btn) return;
+    var id = btn.getAttribute('data-id');
+    var name = document.getElementById('name-' + id).value.trim();
+    var price = Number(document.getElementById('price-' + id).value);
+    var desc = document.getElementById('desc-' + id).value.trim();
+
+    if(!name || !price || price < 0){
+      showToast('Add a valid name and price first.');
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Saving…';
+    setDoc(doc(db, 'menu', id), { name: name, price: price, desc: desc }, { merge: true })
+      .then(function(){
+        var fb = document.getElementById('feedback-' + id);
+        fb.classList.add('is-on');
+        setTimeout(function(){ fb.classList.remove('is-on'); }, 2200);
+        showToast(name + ' updated — live on the site now.');
+      })
+      .catch(function(err){
+        console.error(err);
+        showToast('Could not save — check your connection.');
+      })
+      .finally(function(){
+        btn.disabled = false;
+        btn.textContent = 'Save changes';
+      });
+  });
+</script>
+</body>
+</html>
